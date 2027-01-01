@@ -78,8 +78,6 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: redhat-actions/push-to-registry@v3
         with:
-          registry: ghcr.io/${{ github.repository }}
-          image: ${{ matrix.image }}
-          tags: ${{ matrix.tag }}
+          tags: ghcr.io/${{ github.repository }}/${{ matrix.image }}:${{ matrix.tag }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
