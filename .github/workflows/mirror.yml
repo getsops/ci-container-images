@@ -15,7 +15,7 @@ name: Mirror container images
 
 jobs:
   push:
-    name: Mirror ${{ matrix.image }}:${{ matrix.tag }}
+    name: Mirror ${{ matrix.image }}:${{ matrix.tag }} for ${{ matrix.platform }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -31,9 +31,13 @@ jobs:
           - image: ''
         include:
           - image: vault
-            tag: 1.10.0
-            source_image: docker.io/library/vault:1.10.0
+            tag: 1.20.0
+            source_image: docker.io/hashicorp/vault:1.20.0
             platform: linux/amd64
+          - image: vault
+            tag: 1.20.0
+            source_image: docker.io/hashicorp/vault:1.20.0
+            platform: linux/arm64
           - image: local-kms
             tag: 3.11.1
             source_image: docker.io/nsmithuk/local-kms:3.11.1
@@ -50,7 +54,7 @@ jobs:
         run: |
           sudo apt-get install podman
 
-      - name: Build ${{ matrix.image }}:${{ matrix.tag }}
+      - name: Build ${{ matrix.image }}:${{ matrix.tag }} for ${{ matrix.platform }}
         env:
           SOURCE_IMAGE: ${{ matrix.source_image }}
           DESTINATION_REPO: ${{ github.repository }}
@@ -70,7 +74,7 @@ jobs:
           "ghcr.io/${DESTINATION_REPO}/${DESTINATION_NAME}"
           -
 
-      - name: Push ${{ matrix.image }}:${{ matrix.tag }} to GHCR
+      - name: Push ${{ matrix.image }}:${{ matrix.tag }} for ${{ matrix.platform }} to GHCR
         if: github.event_name != 'pull_request'
         uses: redhat-actions/push-to-registry@v3
         with:
