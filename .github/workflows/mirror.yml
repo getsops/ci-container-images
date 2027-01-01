@@ -15,7 +15,7 @@ name: Mirror container images
 
 jobs:
   push:
-    name: Mirror ${{ matrix.image }}:${{ matrix.tag }} for ${{ matrix.platform }}
+    name: Mirror ${{ matrix.image }}:${{ matrix.tag }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -25,7 +25,7 @@ jobs:
           - ''
         source_image:
           - ''
-        platform:
+        platforms:
           - ''
         exclude:
           - image: ''
@@ -33,15 +33,11 @@ jobs:
           - image: vault
             tag: 1.20.0
             source_image: docker.io/hashicorp/vault:1.20.0
-            platform: linux/amd64
-          - image: vault
-            tag: 1.20.0
-            source_image: docker.io/hashicorp/vault:1.20.0
-            platform: linux/arm64
+            platforms: linux/amd64,linux/arm64
           - image: local-kms
             tag: 3.11.1
             source_image: docker.io/nsmithuk/local-kms:3.11.1
-            platform: linux/amd64
+            platforms: linux/amd64
       max-parallel: 4
       fail-fast: false
     permissions:
@@ -54,12 +50,12 @@ jobs:
         run: |
           sudo apt-get install podman
 
-      - name: Build ${{ matrix.image }}:${{ matrix.tag }} for ${{ matrix.platform }}
+      - name: Build ${{ matrix.image }}:${{ matrix.tag }}
         env:
           SOURCE_IMAGE: ${{ matrix.source_image }}
           DESTINATION_REPO: ${{ github.repository }}
           DESTINATION_NAME: ${{ matrix.image }}:${{ matrix.tag }}
-          PLATFORM: ${{ matrix.platform }}
+          PLATFORMS: ${{ matrix.platforms }}
         run: >
           echo
           "FROM ${SOURCE_IMAGE}"
@@ -67,14 +63,26 @@ jobs:
           podman
           build
           --platform
-          "${PLATFORM}"
+          "${PLATFORMS}"
           --annotation
           "org.opencontainers.image.source=https://github.com/${DESTINATION_REPO}"
-          -t
+          --manifest
           "ghcr.io/${DESTINATION_REPO}/${DESTINATION_NAME}"
           -
 
-      - name: Push ${{ matrix.image }}:${{ matrix.tag }} for ${{ matrix.platform }} to GHCR
+      - name: Inspect ${{ matrix.image }}:${{ matrix.tag }} manifest
+        env:
+          DESTINATION_IMAGE: ghcr.io/${{ github.repository }}/${{ matrix.image }}:${{ matrix.tag }}
+        run: >
+          podman
+          manifest
+          inspect
+          "${DESTINATION_IMAGE}"
+          |
+          jq
+          ".manifests[] | {arch: .platform.architecture, os: .platform.os}"
+
+      - name: Push ${{ matrix.image }}:${{ matrix.tag }} to GHCR
         if: github.event_name != 'pull_request'
         uses: redhat-actions/push-to-registry@v3
         with:
