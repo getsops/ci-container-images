@@ -41,10 +41,10 @@ jobs:
       max-parallel: 4
       fail-fast: false
     permissions:
-        contents: read
-        packages: write
-        attestations: write
-        id-token: write
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
     steps:
       - name: Install dependencies
         run: |
@@ -72,7 +72,7 @@ jobs:
 
       - name: Push ${{ matrix.image }}:${{ matrix.tag }} to GHCR
         if: github.event_name != 'pull_request'
-        uses: redhat-actions/push-to-registry@v2
+        uses: redhat-actions/push-to-registry@v3
         with:
           registry: ghcr.io/${{ github.repository }}
           image: ${{ matrix.image }}
